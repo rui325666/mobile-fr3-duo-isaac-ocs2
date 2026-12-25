@@ -41,9 +41,9 @@ flowchart LR
 
 [![Mobile FR3 Duo 从洗碗机上篮取盘，点击查看四倍速预览](experiments/kitchen/videos/preview.jpg)](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen-4x.mp4)
 
-[41 秒预览](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen-4x.mp4) · [原速录像与实测数据面板](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen.mp4) · [下载安装、运行命令与两轮验收结果](experiments/kitchen/)
+[41 秒预览](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen-4x.mp4) · [原速录像与实测数据面板](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen.mp4) · [下载安装、运行命令与三轮验收结果](experiments/kitchen/)
 
-机器人从关门状态开始，开门拉篮、右手取盘、左手托门归篮，再转向灶台，待盘子接触台面后松爪。启用 WBC 并按上方实验说明准备厨房资产后，执行 `./run kitchen`。仅用于仿真，控制器使用物体位姿和接触反馈。
+机器人从关门状态开始，开门拉篮、右手取盘、左手托门归篮，再转向灶台，待盘子接触台面后松爪。启用 WBC 并按上方实验说明准备厨房资产后，执行 `./run kitchen`。三轮完整测试中两轮通过，另一次未完成关门归篮且持盘距离超限。仅用于仿真，控制器使用物体位姿和接触反馈。
 
 ## 安装
 

@@ -1,0 +1,92 @@
+{
+  "success": false,
+  "first_failure": "抬盘后门角小于 4° 且上篮回位误差小于 25 mm 未持续 1 秒",
+  "frames": 9987,
+  "hz": 60,
+  "first_s": {
+    "open": 44.7,
+    "rack_out": 72.2,
+    "right_contact": 89.9667,
+    "plate_both": 90.0167,
+    "raised": 92.8167,
+    "lift_clear": 100.9333,
+    "closing": null,
+    "rack_returned": null,
+    "door_closed": null,
+    "closed_after_pickup": null,
+    "counter_contact": 160.5833,
+    "counter_with_touch": 160.5833,
+    "support": null,
+    "release": null,
+    "place": null,
+    "full": null,
+    "place_lost": null,
+    "review_closed": null,
+    "review_released": 161.8
+  },
+  "checks": {
+    "closed_start": true,
+    "open": true,
+    "rack": true,
+    "lift": true,
+    "close": false,
+    "ordered": false,
+    "carried_to_counter": false,
+    "closed_before_support": false,
+    "released_after_support": false,
+    "place": false,
+    "full": false,
+    "place_ever": false,
+    "full_ever": false,
+    "displaced_after_place": false
+  },
+  "metrics": {
+    "door_start_deg": 0.0001,
+    "door_peak_deg": 80.0051,
+    "door_final_deg": 79.9688,
+    "rack_peak_mm": 284.9989,
+    "rack_final_mm": 42.978,
+    "plate_peak_mm": 476.4877,
+    "plate_final_mm": 358.6369,
+    "plate_min_tilt_deg": 0.0,
+    "plate_final_tilt_deg": 0.0,
+    "plate_peak_with_both_mm": 476.4877,
+    "plate_both_s": 71.0,
+    "longest_open_s": 121.7667,
+    "longest_rack_out_s": 47.1667,
+    "longest_level_lift_s": 52.7833,
+    "longest_plate_both_s": 70.9833,
+    "target_radius_mm": 23.8703,
+    "target_height_error_mm": 0.0348,
+    "transport_gap_max_mm": 100.7569,
+    "final_2s_drift_mm": 0.0062,
+    "plate_final_xyz_m": [
+      1.2938622,
+      1.9893798,
+      0.8019652
+    ],
+    "longest_transport_loss_ticks": 0,
+    "fingertip_peak_N": [
+      175.601,
+      352.4558,
+      284.7038,
+      177.177
+    ],
+    "closest_right_tcp_mm": 59.4398
+  },
+  "raw_thresholds": {
+    "door_ge77_any": true,
+    "rack_gt240_any": true,
+    "level_lift_ticks": 3169,
+    "end_closed_returned": false
+  },
+  "review_20261220": {
+    "door_limit_deg": 14.121239491683525,
+    "reached": false,
+    "closed_end": false,
+    "held_at_close": false,
+    "released_on_counter": true,
+    "ordered_full": false
+  },
+  "gap_measurement": "Midpoint of right fingertip rigid-body origins to plate center"
+}

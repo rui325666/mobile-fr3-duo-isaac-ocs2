@@ -4,25 +4,29 @@ set -eo pipefail
 cd -- "$(dirname -- "$0")"
 usage() {
     cat <<'HELP'
-Usage: ./install.sh [--apt [--jazzy-snapshot]] [--no-tactile | --control-only]
+Usage: ./install.sh [--apt [--jazzy-snapshot]] [--wbc] [--no-tactile | --control-only]
   default           Existing compatible Jazzy system, all project components
-  --apt             Install OS dependencies via apt (uses sudo)
+  --apt             Install OS dependencies including xacro and FFmpeg (uses sudo)
   --jazzy-snapshot  With --apt on a fresh Ubuntu 24.04 machine, use the
                     signed Jazzy 2026-04-13 snapshot for this apt invocation
+  --wbc             Also install the isolated Five Ages WBC runtime in .deps/wbc
   --no-tactile      Build controllers and LeRobot, skip TacEx
   --control-only    Build controllers and model, skip recorder and TacEx
 Set FR3_ISAAC to the absolute path of an installed Isaac Sim 5.1.0 standalone.
+For external-view MP4 capture, set FR3_FFMPEG if ffmpeg is outside PATH.
 See README.md and docs/ros.md before selecting a system package source.
 HELP
 }
 apt=false
 snapshot=false
+wbc=false
 rec=true
 touch=true
 for arg in "$@"; do
     case "$arg" in
         --apt) apt=true ;;
         --jazzy-snapshot) snapshot=true ;;
+        --wbc) wbc=true ;;
         --no-tactile) touch=false ;;
         --control-only) rec=false; touch=false ;;
         --help|-h) usage; exit 0 ;;
@@ -52,6 +56,10 @@ echo '==> Verify the Franka archive and generate the URDF'
 ./scripts/install_assets.sh
 echo '==> Build the three ros2_control packages'
 ./build_overlay.sh
+if $wbc; then
+    echo '==> Five Ages OCS2 WBC runtime'
+    ./scripts/install_wbc.sh
+fi
 if $rec; then
     echo '==> LeRobot'
     ./scripts/install_lerobot.sh
@@ -64,10 +72,15 @@ echo '==> Offline checks'
 checks=()
 if ! $rec; then checks+=(--control-only); fi
 ./run doctor "${checks[@]}"
-if $touch; then
-    echo 'Ready. Try ./run verify'
-elif $rec; then
-    echo 'Ready. Try ./run verify --no-tactile'
-else
-    echo 'Ready. Try ./run start --headless --no-rgb'
+if $wbc; then ./run control --wbc --check; fi
+if ! command -v "${FR3_FFMPEG:-ffmpeg}" >/dev/null; then
+    echo 'Optional --video capture needs ffmpeg with libx264. Set FR3_FFMPEG to its executable path.' >&2
 fi
+if $rec; then
+    example=(./run verify)
+    if ! $touch; then example+=(--no-tactile); fi
+else
+    example=(./run start --headless --no-rgb)
+fi
+if $wbc; then example+=(--wbc); fi
+echo "Ready. Try ${example[*]}"

@@ -35,7 +35,12 @@ def parse_args(argv=None):
                    help="absolute gripper angles, 0 (open) to 0.8 rad")
     p.add_argument("--seconds", type=float, default=4., help="simulated time to measure after a move")
     p.add_argument("--timeout", type=float, default=60., help="wall time limit per waiting phase")
+    p.add_argument("--wbc", action="store_true", help="Verify official WBC state and use world-frame targets")
+    p.add_argument("--body", type=float, nargs=3, metavar=("DX","DY","DZ"),
+                   help="Move the spine mounting frame in world coordinates, requires --wbc and two TCP targets")
     args = p.parse_args(argv)
+    if args.body and not (args.wbc and args.left and args.right and all(map(math.isfinite, args.body))):
+        p.error("--body requires --wbc, --left and --right and three finite values")
     manual = any((args.left, args.right, args.grip))
     if sum((args.enable, args.hold, args.demo, manual)) != 1:
         p.error("choose --enable, --hold, --demo, or a combination of --left / --right / --grip")
@@ -68,14 +73,19 @@ class Kinematics:
             raise ValueError("The 18-DoF URDF or the TCP frames do not match the simulation")
         self.data = self.model.createData()
 
+    def body_pose(self, q):
+        pin.framesForwardKinematics(self.model, self.data, q[:18])
+        frame = self.model.getFrameId("franka_spine_mounting_point")
+        return pin.SE3ToXYZQUAT(self.data.oMf[frame])
+
     def poses(self, q):
         pin.framesForwardKinematics(self.model, self.data, q[:18])
         return np.array([pin.SE3ToXYZQUAT(self.data.oMf[i]) for i in self.frames])
 
 
-def targets(stamp, poses):
+def targets(stamp, poses, world=WORLD):
     path = Path()
-    path.header.frame_id = WORLD
+    path.header.frame_id = world
     path.header.stamp = stamp
     for xyz_xyzw in poses:
         msg = PoseStamped(header=path.header)
@@ -87,12 +97,26 @@ def targets(stamp, poses):
 
 
 class Client:
-    def __init__(self, node, timeout):
+    def __init__(self, node, timeout, wbc=False):
         self.node = node
         self.timeout = timeout
         self.fsm = node.create_publisher(Int32, "/fsm_command", 1)
         self.dual = node.create_publisher(Path, "/dual_target/stamped", 1)
         self.grip = node.create_publisher(Float64MultiArray, "/grippers/commands", 1)
+        self.wbc = wbc
+        if wbc:
+            from arms_ros2_control_msgs.msg import WbcCurrentState, WbcCapability
+            from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
+            from std_msgs.msg import String
+            self.fsm_state = self.capability = self.mode = None
+            self.modes = node.create_publisher(String, "/mode_command", 1)
+            latch = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                               reliability=ReliabilityPolicy.RELIABLE)
+            node.create_subscription(Int32, '/fsm_state', lambda m: setattr(self, 'fsm_state', m.data), latch)
+            node.create_subscription(WbcCurrentState, '/ocs2_wbc_controller/current_state',
+                                     lambda m: setattr(self, 'mode', m), latch)
+            node.create_subscription(WbcCapability, '/ocs2_wbc_controller/wbc_capabilities',
+                                     lambda m: setattr(self, 'capability', m), latch)
         self.pending = {}
         self.t = None
         self.mpc_count = 0
@@ -140,17 +164,34 @@ class Client:
         start = self.t
         self.wait(lambda: self.t > start, "advancing simulation time")
 
-    def switch(self, hold):
+    def set_wbc_mode(self, tracking):
+        from std_msgs.msg import String
+        self.wait(lambda: self.fsm_state == 3 and self.capability is not None and self.modes.get_subscription_count(),
+                  "WBC FSM and capabilities")
+        if not self.capability.has_mobile_base or (tracking and not self.capability.body_tracking_ee_enabled):
+            raise RuntimeError(f"Required WBC tasks unavailable: {self.capability}")
+        preset = 'HM_DUAL_BODY_TRACKING' if tracking else 'HM_DUAL_BODY_FREE'
+        self.modes.publish(String(data="PRESET:" + preset))
+        self.wait(lambda: self.mode is not None and self.mode.base_state == 1
+                  and self.mode.left_arm_state == self.mode.right_arm_state == 1
+                  and self.mode.body_state == (2 if tracking else 0)
+                  and self.mode.bimanual_state == 0, preset + " with mobile base unlocked")
+        print("Confirmed WBC mode", preset, self.mode, flush=True)
+
+    def switch(self, hold, tracking=False):
         self.ready(self.fsm)
         start, count = self.t, self.mpc_count
         self.fsm.publish(Int32(data=2 if hold else 3))
         if hold:
-            # The controller exposes no FSM status topic. Only OCS2 publishes
-            # MPC observations, so check for silence while Isaac keeps stepping.
+            if self.wbc:
+                self.wait(lambda: self.fsm_state == 2, "WBC HOLD")
+            # Also verify that no MPC observations arrive while Isaac steps.
             self.wait(lambda: self.t - max(start, self.last_mpc_tick or start) >= .5, "MPC to stop")
             print("HOLD requested. No new MPC observations for 0.5 simulation seconds.")
         else:
             self.wait(lambda: self.mpc_count >= count + 3 and self.t > start, "advancing " + MPC)
+            if self.wbc:
+                self.set_wbc_mode(tracking)
             print(f"OCS2 active. MPC observation time {self.last_mpc_time:.3f} s.")
 
 
@@ -190,14 +231,21 @@ def execute(c, args):
     fk = Kinematics()
     move_tcp = bool(args.left or args.right)
     if move_tcp:
-        c.switch(False)
+        c.switch(False, bool(args.body))
     c.ready(*([c.dual] if move_tcp else []), *([c.grip] if args.grip or args.demo else []))
+    if c.wbc:
+        c.wait(lambda: c.fsm_state is not None and c.mode is not None, "WBC state")
     start, q0, count = c.t, c.q.copy(), c.mpc_count
     goals = None
     if move_tcp:
         goals = fk.poses(q0)
         goals[:, :3] += [args.left or [0.] * 3, args.right or [0.] * 3]
-        c.dual.publish(targets(c.stamp, goals))
+        path = list(goals)
+        if args.body:
+            body = fk.body_pose(q0)
+            body[:3] += args.body
+            path.append(body)
+        c.dual.publish(targets(c.stamp, path, "world" if c.wbc else WORLD))
     grip = args.grip
     if args.demo:
         grip = [.3 if q < .15 else 0. for q in q0[18:]]
@@ -205,6 +253,11 @@ def execute(c, args):
         c.grip.publish(Float64MultiArray(data=grip))
     c.wait(lambda: c.t - start >= args.seconds, "the measurement interval in simulation time")
     result = report(fk, q0, c.q, c.cmd, goals, grip)
+    if c.wbc:
+        result.update(frame="world", controller="ocs2_wbc_controller", fsm_state=c.fsm_state,
+                      mode={k:getattr(c.mode, k) for k in c.mode.get_fields_and_field_types()} if c.mode else None)
+        if args.body:
+            result.update(body_target=body.tolist(), body_measured=fk.body_pose(c.q).tolist())
     result.update(start_s=start, end_s=c.t, mpc_observations=c.mpc_count - count)
     path = HERE / ".run" / ("demo.json" if args.demo else "target.json")
     path.parent.mkdir(exist_ok=True)
@@ -221,7 +274,7 @@ def main():
     rclpy.init(args=[])
     node = rclpy.create_node("fr3_sim_target")
     try:
-        execute(Client(node, args.timeout), args)
+        execute(Client(node, args.timeout, args.wbc), args)
     finally:
         node.destroy_node()
         rclpy.try_shutdown()

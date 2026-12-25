@@ -50,7 +50,7 @@ apt-cache policy ros-jazzy-pinocchio ros-jazzy-ros2-control
 
 * [Five Ages 的 arms_ros2_control](https://github.com/fiveages-sim/arms_ros2_control/tree/6d06a354c5e32ba8647c8017e2a9c481b82c7ef4) 固定在 `6d06a354c5e32ba8647c8017e2a9c481b82c7ef4`。公开版本中 `JointTrajectoryManager` 对可选的 `lina_planning` 类型有两处无条件引用。脚本只在解压的副本上为声明和实现补上 `HAS_LINA_PLANNING` 条件编译保护。
 * [legubiao 的 ocs2_ros2](https://github.com/legubiao/ocs2_ros2/tree/b6268687e908a781ce73a5514cb37eabc297097e) 固定在 `b6268687e908a781ce73a5514cb37eabc297097e`。关闭上游示例测试，免下载示例模型。两个仓库都不递归初始化子模块，无需私有仓库或 SSH 密钥。
-* OCS2 使用双臂运动学 MPC，联合规划底盘平面 3 轴、升降柱和双臂 14 轴，输出位置参考。夹爪由独立命令控制。此构建不包含 `ocs2_wbc_controller`、`ocs2_humanoid` 或力矩级全身动力学求解器。
+* OCS2 使用双臂运动学 MPC，联合规划底盘平面 3 轴、升降柱和双臂 14 轴，输出位置参考。夹爪由独立命令控制。该默认源码构建与[可选的轮式 WBC 运行环境](wbc.md)分开。WBC 使用上游标准二进制包，包含 `ocs2_wbc_controller` 和 `ocs2_wheel_humanoid`。两种配置都使用关节位置接口。
 * 目录中有中文时，脚本在本地构建目录复制 Jazzy 的 `rosidl_adapter` CMake 配置，指定 UTF-8 读取生成文件列表，避免消息路径被截断。未使用该参数的包可能输出 `rosidl_adapter_DIR` 未使用提示。构建成功以 colcon 的完成包数和退出码为准。
 
 ## 复用其他工作区

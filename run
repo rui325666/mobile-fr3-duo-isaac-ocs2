@@ -10,8 +10,9 @@ mode="${1:-help}"
 shift || true
 case "$mode" in
     doctor) exec ./scripts/doctor.sh "$@" ;;
-    help|-h|--help) echo "Usage: ./run {doctor|start|sim|control|target|record|audit|verify|ros2} [args]"; exit 0 ;;
+    help|-h|--help) echo "Usage: ./run {doctor|start|sim|control|target|record|audit|verify|sequence|wbc-demo|wbc-ros2|ros2} [args]"; exit 0 ;;
 esac
+if [[ $mode == wbc-demo ]]; then exec /usr/bin/python3 -u wbc_demo.py "$@"; fi
 if [[ $mode == start ]]; then exec /usr/bin/python3 -u start.py "$@"; fi
 if [[ $mode == verify ]]; then exec /usr/bin/python3 -u verify.py "$@"; fi
 if [[ $mode == sim ]]; then
@@ -28,6 +29,16 @@ export HF_HOME="$PWD/.run/hf" HF_DATASETS_CACHE="$PWD/.run/hf_datasets"
 if [[ $mode == audit ]]; then exec "${FR3_LEROBOT:-$PWD/.deps/lerobot}/bin/python" -u audit.py "$@"; fi
 if [[ $mode == record ]]; then
     exec "${FR3_LEROBOT:-$PWD/.deps/lerobot}/bin/python" -u record.py "$@"
+fi
+wbc=false
+for arg in "$@"; do
+    if [[ "$arg" == --wbc ]]; then wbc=true; fi
+done
+if [[ $mode == wbc-ros2 || $mode == sequence || ( ( $mode == control || $mode == target ) && $wbc == true ) ]]; then
+    source "$PWD/scripts/wbc_env.sh"
+    export AMENT_PREFIX_PATH="$PWD/.run:$AMENT_PREFIX_PATH"
+    if [[ "$mode" == wbc-ros2 ]]; then exec ros2 "$@"; fi
+    exec /usr/bin/python3 -u "$mode.py" "$@"
 fi
 source "${FR3_ROS_WS:-$PWD/.deps/ros2_ws}/install/local_setup.bash"
 if [[ -r .run/install/local_setup.bash ]]; then

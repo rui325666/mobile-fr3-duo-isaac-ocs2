@@ -56,3 +56,12 @@ def drive(q, goal, steering, dt):
         along = ux * cos(measured) + uy * sin(measured)
         rates.append(along * cos(error) ** 2 / RADIUS)
     return angles, rates
+
+
+def projected_goal(q, twist):
+    """Predict one lookahead from the body twist (inverse of body_command before limits)."""
+    x, y, yaw = q
+    vx, vy, omega = twist
+    c, s = cos(yaw), sin(yaw)
+    return [x + LOOKAHEAD * (c*vx - s*vy), y + LOOKAHEAD * (s*vx + c*vy),
+            yaw + LOOKAHEAD * omega]

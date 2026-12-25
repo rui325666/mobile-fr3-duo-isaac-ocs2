@@ -1,18 +1,21 @@
 """Isaac Sim 5.1 / PhysX bridge for the official Franka v0.1.0 USD."""
 import argparse
+import json
 import math
 import os
 import signal
 import time
 
 from layout import ARMS, ASSET, HOME, HZ, NAMES, PLAN, SIDES, SPINE
-from swerve import body_command, drive
+from swerve import body_command, drive, projected_goal
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--headless', action='store_true')
 parser.add_argument('--no-rgb', action='store_true')
 parser.add_argument('--tactile', action='store_true', help='Depth + contact-based TacEx approximation on four fingertips')
 parser.add_argument('--contact-fixture', action='store_true', help='Place two fixed test blocks between the open jaws')
+parser.add_argument('--wbc', action='store_true')
+parser.add_argument('--video', help='New MP4 output path')
 parser.add_argument('--steps', type=int, default=0)
 args = parser.parse_args()
 from isaacsim import SimulationApp
@@ -120,6 +123,11 @@ def main():
     robot = world.scene.add(SingleArticulation(BODY, name='fr3', reset_xform_properties=False))
     from cameras import Cameras
     cameras = None if args.no_rgb else Cameras(stage, ROOT)
+    video = telemetry = None
+    if args.video:
+        from demo_camera import DemoCamera
+        video = DemoCamera(stage, args.video)
+        telemetry = video.path.with_suffix('.jsonl').open('x', encoding='utf-8')
     gels = None
     if args.tactile:
         from tactile import Tactile, KEYS
@@ -151,6 +159,9 @@ def main():
         gels.initialize()
     if cameras:
         cameras.initialize()
+    if video:
+        video.initialize()
+    if cameras or video:
         for _ in range(8):
             world.render()
     if not args.headless:
@@ -170,16 +181,30 @@ def main():
         images.update({k:pub(Image, '/' + k, 32) for k in KEYS})
     primary = np.r_[limb, hands[[0, 6]]]
     current_goal = np.array(HOME, dtype=float)
-    tick, last = 0, -100
+    tick, last, last_twist = 0, -100, -100
+    mobile_twist = np.zeros(3)
+    controlled = PLAN[3:] if args.wbc else PLAN
+    if args.wbc:
+        from tf2_msgs.msg import TFMessage
+        from geometry_msgs.msg import TransformStamped, Twist
+        tf_pub = pub(TFMessage, '/tf', 10)
+        def on_twist(msg):
+            nonlocal last_twist
+            data = [msg.linear.x, msg.linear.y, msg.angular.z]
+            if np.isfinite(data).all():
+                mobile_twist[:] = data
+                last_twist = tick
+        node.create_subscription(Twist, '/cmd_vel', on_twist, 1)
+
     def on_command(msg):
         nonlocal last
-        if len(msg.name) != len(PLAN) or set(msg.name) != set(PLAN) or len(msg.position) != len(PLAN):
+        if len(msg.name) != len(controlled) or set(msg.name) != set(controlled) or len(msg.position) != len(controlled):
             return
         order = dict(zip(msg.name, msg.position))
-        values = np.array([order[name] for name in PLAN])
+        values = np.array([order[name] for name in controlled])
         if not np.isfinite(values).all():
             return
-        current_goal[:18] = values
+        current_goal[18-len(controlled):18] = values
         last = tick
     def on_grip(msg):
         if len(msg.data) == 2 and all(0 <= x <= .8 for x in msg.data):
@@ -232,7 +257,12 @@ def main():
                 current_goal[:] = q
             was_active = active
         goal = current_goal.copy()
-        if not active:
+        if args.wbc:
+            # The WBC publishes the twist in the moving base frame. Convert
+            # it to the same short planar reference used by our wheel limiter.
+            fresh = active and tick - last_twist < HZ // 4
+            goal[:3] = projected_goal(q[:3], mobile_twist if fresh else (0., 0., 0.))
+        elif not active:
             goal[:3] = q[:3]
         goal[3] = np.clip(goal[3], 0., .85)
         goal[18:] = np.clip(goal[18:], 0., .8)
@@ -252,14 +282,24 @@ def main():
         q, v, azimuths = measure()
         stamp = Time(sec=tick // HZ, nanosec=round((tick % HZ)*1e9/HZ))
         send(state_pub, q, v)
+        if args.wbc:
+            tf = TransformStamped(child_frame_id='base_link')
+            tf.header.frame_id, tf.header.stamp = 'world', stamp
+            tf.transform.translation.x, tf.transform.translation.y = map(float, q[:2])
+            tf.transform.rotation.z = math.sin(q[2]/2)
+            tf.transform.rotation.w = math.cos(q[2]/2)
+            tf_pub.publish(TFMessage(transforms=[tf]))
         clock_pub.publish(Clock(clock=stamp))
         if tick % 2 == 0:
             effort = reader.read(DT)
             ft = JointState(name=list(forces.STATE_NAMES), effort=effort.tolist())
             ft.header.stamp = stamp
             force_pub.publish(ft)
-            if cameras or not args.headless:
+            if cameras or video or not args.headless:
                 world.render()
+            if video and video.write():
+                telemetry.write(json.dumps(dict(frame=video.frames-1, t=tick / HZ, q=q.tolist(),
+                                                twist=list(twist)), allow_nan=False) + '\n')
             frames = cameras.read() if cameras else None
             if gels:
                 touches = gels.read(effort[-4:])
@@ -280,6 +320,9 @@ def main():
                       'hands', q[18:].round(3), 'RGB std', [round(float(im.std()), 2)
                       for im in (frames or {}).values()], 'wrist', effort[[0,6]].round(3), flush=True)
         time.sleep(max(0., DT - (time.monotonic()-start)))
+    if video:
+        telemetry.close()
+        video.close()
     if gels:
         gels.close()
     if cameras:

@@ -62,6 +62,8 @@ def main():
     p.add_argument('--tactile', action='store_true')
     p.add_argument('--contact-fixture', action='store_true', help='Add test blocks. Use with --hold')
     p.add_argument('--hold', action='store_true', help='remain in HOLD after activation')
+    p.add_argument('--wbc', action='store_true', help='Use the official Five Ages wheel-humanoid plugin')
+    p.add_argument('--video', help='Write a new external-view MP4 and JSONL telemetry')
     args = p.parse_args()
     if args.no_rgb and args.tactile:
         p.error('--tactile requires rendering. Remove --no-rgb.')
@@ -74,15 +76,18 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         p.error('There is already a running FR3 launcher in this directory.')
-    if not (runtime/'install/ocs2_arm_controller/local_setup.bash').exists() and not (
+    if args.wbc and not (HERE/'.deps/wbc/.fr3-wbc-manifest').is_file():
+        p.error('WBC is not installed. Run ./scripts/install_wbc.sh first.')
+    if not args.wbc and not (runtime/'install/ocs2_arm_controller/local_setup.bash').exists() and not (
             runtime/'install/ocs2_arm_controller/share/ocs2_arm_controller/package.xml').exists():
         subprocess.run([str(HERE/'build_overlay.sh')], check=True)
     sim = start("sim", ["sim"] + [a for a in sys.argv[1:] if a != "--hold"])
     wait_for(sim, "FR3 step 10 ")
-    ctrl = start("controller", ["control"])
-    wait_for(ctrl, "Configured and activated ocs2_arm_controller")
+    flags = ['--wbc'] if args.wbc else []
+    ctrl = start("controller", ["control", *flags])
+    wait_for(ctrl, "Configured and activated " + ("ocs2_wbc_controller" if args.wbc else "ocs2_arm_controller"))
     if not args.hold:
-        enable = start("activate", ["target", "--enable"])
+        enable = start("activate", ["target", "--enable", *flags])
         pending, _ = children.pop()
         try:
             pending.wait(65)
@@ -92,7 +97,7 @@ def main():
                 pending.wait()
         if pending.returncode:
             raise RuntimeError(enable.read_text())
-    print("FR3 ready in " + ("HOLD" if args.hold else "OCS2") + ". Ctrl+C to stop.", flush=True)
+    print("FR3 ready in " + ("HOLD" if args.hold else ("OCS2 WBC" if args.wbc else "OCS2")) + ". Ctrl+C to stop.", flush=True)
     while True:
         check()
         time.sleep(.5)

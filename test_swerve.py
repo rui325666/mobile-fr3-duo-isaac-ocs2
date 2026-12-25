@@ -5,9 +5,9 @@ from random import Random
 import unittest
 
 if __package__:
-    from .swerve import MAX_SPEED, MAX_STEER_RATE, MAX_YAW_RATE, body_command, drive
+    from .swerve import MAX_SPEED, MAX_STEER_RATE, MAX_YAW_RATE, body_command, drive, projected_goal
 else:
-    from swerve import MAX_SPEED, MAX_STEER_RATE, MAX_YAW_RATE, body_command, drive
+    from swerve import MAX_SPEED, MAX_STEER_RATE, MAX_YAW_RATE, body_command, drive, projected_goal
 
 ZERO = (0.0, 0.0, 0.0)
 
@@ -53,6 +53,15 @@ class TestTmrDrive(unittest.TestCase):
         a, v = drive(ZERO, (-0.001, -0.0015, 0.005), [-1, 0], 0.01)
         self.assertEqual((a[0], v[0]), (-1, 0))
         self.assertLess(v[1], 0)
+
+    def test_wbc_velocity_reference(self):
+        for yaw in (0., pi/2, -pi, 3*tau+.7):
+            q = [0.3, -0.4, yaw]
+            twist = [.14, -.15, .31]
+            goal = projected_goal(q, twist)
+            for actual, expected in zip(body_command(q, goal), twist):
+                self.assertAlmostEqual(actual, expected)
+            self.assertEqual(projected_goal(q, ZERO), q)
 
     def test_slow_physics_step(self):
         # An update slower than the nominal look-ahead must not overshoot.

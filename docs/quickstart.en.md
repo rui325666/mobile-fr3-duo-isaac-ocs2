@@ -27,6 +27,12 @@ Run the script as a regular user. Only `--apt` invokes sudo to install OS packag
 
 The script downloads pinned public sources, verifies the [Franka release](https://github.com/frankarobotics/franka_simulation/releases/tag/v0.1.0), generates a local URDF, compiles the controllers and installs isolated recorder and tactile dependencies. The robot, Python environments, binaries and recordings stay on your machine. No GitHub or Hugging Face login is needed. Set `FR3_BUILD_JOBS=1` for a lower peak memory footprint during compilation.
 
+## Optional Five Ages whole-body MPC
+
+Add `--wbc` to your install command above. On an existing full installation with Jazzy xacro, run `./scripts/install_wbc.sh`. This extracts the upstream [standard release](https://github.com/fiveages-sim/arms_ros2_control/releases/tag/v1.6.0) with `ocs2_wbc_controller` and `ocs2_wheel_humanoid` into `.deps/wbc`. The private source submodules are unnecessary for running the plugin. Its Pinocchio 4.1 and ROS libraries are scoped to WBC processes.
+
+Run `./run verify --wbc` for a LeRobot motion test or `./run verify --wbc --contact` for the fixed-block test in HOLD. Run `./run wbc-demo` separately to reproduce the [four-waypoint video](wbc-demo.mp4) with FFmpeg and the recorder environment. For interactive use, append `--wbc` to both `start` and `target`, leaving `record` unchanged. The plugin sends a mobile-base twist and 15 joint positions. The [three-pose example](wbc.md) uses world-frame left TCP, right TCP and body references.
+
 ## Verify the complete stack
 
 With no other simulation running, execute these commands sequentially in the repository root.

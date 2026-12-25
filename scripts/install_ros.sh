@@ -69,11 +69,11 @@ install_prerequisites() (
         die "No Pinocchio 3.x candidate. See docs/ros.md for the optional --apt --jazzy-snapshot."
     sudo apt-get "${apt_args[@]}" install --no-upgrade --no-remove -y \
         curl ca-certificates \
-        build-essential git cmake patch pkg-config ffmpeg libeigen3-dev libtinyxml2-dev \
+        build-essential git cmake patch pkg-config ffmpeg fonts-dejavu-core libeigen3-dev libtinyxml2-dev \
         libboost-log-dev libboost-filesystem-dev libboost-system-dev \
         python3-colcon-common-extensions python3-venv python3-yaml python3-numpy python3-scipy \
         ros-jazzy-ros-base ros-jazzy-ros2-control ros-jazzy-ros2controlcli \
-        ros-jazzy-rmw-fastrtps-cpp ros-jazzy-robot-state-publisher ros-jazzy-angles \
+        ros-jazzy-rmw-fastrtps-cpp ros-jazzy-robot-state-publisher ros-jazzy-angles ros-jazzy-xacro \
         ros-jazzy-ament-lint-auto ros-jazzy-interactive-markers ros-jazzy-pinocchio \
         ros-jazzy-hpp-fcl ros-jazzy-urdf ros-jazzy-urdfdom ros-jazzy-tf2-geometry-msgs \
         ros-jazzy-tf2-ros ros-jazzy-rosidl-default-generators ros-jazzy-nav-msgs \

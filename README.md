@@ -6,17 +6,36 @@
 
 ```mermaid
 flowchart LR
-  T["双 TCP 目标"] --> C["OCS2 运动学 MPC"]
+  T["双 TCP 目标"] --> C["默认 OCS2 Arm MPC"]
+  W["双 TCP 和可选躯干目标"] --> F["可选 OCS2 WBC"]
+  F -->|"底盘速度 + 15 个关节位置"| B
   C -->|"18 维位置参考"| B["ROS 2 / Isaac 桥"]
   G["左右夹爪角度"] --> B
   B --> S["Isaac Sim 5.1 · PhysX"]
   S -->|"关节、底盘反馈"| C
+  S -->|"关节、底盘 TF"| F
   S -->|"图像、力、状态"| R["时间戳同步"]
   B -->|"下一步驱动目标"| R
   R --> D["LeRobot v3.0"]
 ```
 
-控制器是 FaSim 的 `ocs2_arm_controller/Ocs2ArmController`。优化变量为底盘 x、y、yaw，升降柱和左右各七个关节。两只 Robotiq 2F-85 使用独立指令。项目不包含动力学力矩 WBC、自动避障或实机接口，仅用于仿真。
+默认使用 FaSim 的 `ocs2_arm_controller/Ocs2ArmController`。可选的 `ocs2_wbc_controller/Ocs2WbcController` 还支持同时指定躯干和两个 TCP 的世界系目标。优化变量为底盘 x、y、yaw，升降柱和左右各七个关节。两只 Robotiq 2F-85 使用独立指令。项目不包含动力学力矩 WBC、自动避障或实机接口，仅用于仿真。
+
+## 轮式全身控制 WBC
+
+[![Mobile FR3 Duo 全身控制演示，点击查看 MP4](docs/wbc-preview.jpg)](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/docs/wbc-demo.mp4)
+
+[观看四段 Isaac Sim 实录](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/docs/wbc-demo.mp4) · [运行步骤与验收标准](docs/wbc.md) · [本次实测数据](docs/wbc-result.json)
+
+需要 Five Ages 的 `ocs2_wbc_controller` 时，给下面的安装命令加 `--wbc`。新机安装 Isaac Sim 并克隆仓库后，执行 `./install.sh --apt --jazzy-snapshot --wbc`。**已完成原版安装**的用户更新仓库后，只需执行 `./scripts/install_wbc.sh`，需要 Jazzy 的 xacro。
+
+```bash
+./run verify --wbc           # 录制 180 帧并回读 LeRobot
+./run verify --wbc --contact  # 单独检查夹爪、接触力和四路触觉
+./run wbc-demo               # 自动运行四段运动、验收并导出带数据面板的 MP4
+```
+
+以上命令逐个运行。手动操作时给 `start` 和 `target` 都加 `--wbc`，`record` 的命令保持不变。WBC 来自上游公开发布的标准二进制包，安装脚本会校验 SHA-256 并解压到 `.deps/wbc`。两个私有源码子模块不随仓库发布。
 
 ## 安装
 
@@ -61,6 +80,7 @@ cd mobile-fr3-duo-isaac-ocs2
 
 | 可选参数 | 用途 |
 | --- | --- |
+| `--wbc` | 额外安装隔离的 WBC 和 Pinocchio 4.1，保留默认控制器 |
 | `--no-tactile` | 省略 TacEx，保留三路 RGB 及力反馈。验收用 `./run verify --no-tactile` |
 | `--control-only` | 省略录制和触觉。运行 `./run start --headless --no-rgb` 后在另一个终端执行 `./run target --demo` |
 | `FR3_BUILD_JOBS=1` | 加在安装命令之前，降低编译内存峰值 |
@@ -129,7 +149,7 @@ cd mobile-fr3-duo-isaac-ocs2
 
 | 位置 | 内容 |
 | --- | --- |
-| [config/task.info](config/task.info) | MPC 代价、关节限制和求解参数 |
+| [config/task.info](config/task.info) · [config/wbc.info](config/wbc.info) | MPC 代价、关节限制和求解参数 |
 | [model/generate_urdf.py](model/generate_urdf.py) | 根据厂商 USD 在本地生成规划 URDF 并校验正运动学 |
 | [sim.py](sim.py) · [control.py](control.py) · [swerve.py](swerve.py) | PhysX 仿真、ROS 2 控制器和底盘转向 |
 | [record.py](record.py) · [fr3_schema.py](fr3_schema.py) · [audit.py](audit.py) | 录制、数据定义与离线校验 |

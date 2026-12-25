@@ -31,22 +31,25 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--contact', action='store_true')
     group.add_argument('--no-tactile', action='store_true', help='Motion and RGB without TacEx')
+    parser.add_argument('--wbc', action='store_true', help='Run and verify the Five Ages OCS2 WBC controller')
     parser.add_argument('--output-dir', type=Path, default=HERE/'dataset'/'verification')
     args = parser.parse_args()
     root = args.output_dir.resolve()
     root.mkdir(parents=True, exist_ok=True)
     contact = args.contact
-    folder = root / (('contact_' if contact else 'motion_') + time.strftime('%Y%m%d_%H%M%S'))
+    prefix = ('wbc_' if args.wbc else '') + ('contact_' if contact else 'motion_')
+    folder = root / (prefix + time.strftime('%Y%m%d_%H%M%S'))
     folder.mkdir()
     print('Test folder', folder)
     run = str(HERE/'run')
     tactile = [] if args.no_tactile else ['--tactile']
+    controller = ['--wbc'] if args.wbc else []
     sim_args = ['--hold', '--contact-fixture'] if contact else []
     target = ['--grip', '0.47', '0.47', '--seconds', '2.5'] if contact else ['--demo', '--seconds', '3']
     task = ('Close both Robotiq grippers on the fixed test blocks.' if contact else
             'Move both hands 5 cm forward and 4 cm up while closing the grippers partway.')
     with (folder/'start.log').open('w') as log:
-        sim = subprocess.Popen([run, 'start', '--headless', *tactile, *sim_args],
+        sim = subprocess.Popen([run, 'start', '--headless', *controller, *tactile, *sim_args],
                                start_new_session=True, stdout=log, stderr=subprocess.STDOUT)
     try:
         await_line(sim, folder/'start.log', 'FR3 ready in', 360)
@@ -59,7 +62,7 @@ def main():
             await_line(rec, folder/'record.log', 'synchronized frames', 75)
             print('Recording. Sending target.')
             with (folder/'target.log').open('w') as log:
-                subprocess.run([run, 'target', *target], check=True, timeout=100,
+                subprocess.run([run, 'target', *controller, *target], check=True, timeout=100,
                                stdout=log, stderr=subprocess.STDOUT)
             report = HERE/'.run'/('target.json' if contact else 'demo.json')
             result = json.loads(report.read_text())
@@ -76,6 +79,14 @@ def main():
     stamps = json.loads((folder/'v1/meta/capture_000000.json').read_text())['stamp_ns']
     if not (stamps[0] / 1e9 <= result['start_s'] < result['end_s'] <= stamps[-1] / 1e9):
         raise RuntimeError('Recording did not contain the full commanded motion')
+    if args.wbc:
+        expected_fsm = 2 if contact else 3  # HOLD for grasping the fixtures, OCS2 for motion.
+        if result.get('controller') != 'ocs2_wbc_controller' or result.get('fsm_state') != expected_fsm:
+            raise RuntimeError(f'Expected ocs2_wbc_controller in FSM state {expected_fsm}. See tracking.json')
+        mode = result.get('mode') or {}
+        if not contact and not (mode.get('base_state') == 1 and mode.get('bimanual_state') == 0
+                                and mode.get('left_arm_state') == mode.get('right_arm_state') == 1):
+            raise RuntimeError(f'Expected WBC with the mobile base unlocked and both arms enabled. Got {mode}')
     if not contact:
         if result['mpc_observations'] <= 0:
             raise RuntimeError('No active OCS2 observations')

@@ -63,6 +63,10 @@ HF_DATASETS_CACHE="$PWD/.run/hf_datasets" "${FR3_LEROBOT:-$PWD/.deps/lerobot}/bi
 
 每段的 `meta/capture_XXXXXX.json` 保存原始时间戳、坐标系、数据来源和各维单位。三路 256 × 256 RGB 视频来自头部和双腕。可选的四路 160 × 120 触觉图像以 PNG 存入 Parquet，另含仿真时间。触觉图像来自未标定的光学仿真，不能作为实物接触力标定依据。
 
+## WBC 录制
+
+[轮式 WBC](wbc.md) 沿用上表。启动和发目标分别用 `./run start --wbc --headless --tactile` 与 `./run target --wbc --demo --seconds 3`。录制和校验命令保持不变。动作的底盘速度取自桥接层交给轮组运动学的限幅速度。躯干与双 TCP 的世界系规划目标不会替换数据集中的驱动参考。外部演示相机仅用于 MP4，不进入数据集。
+
 ## 校验
 
 将下列路径替换为录制器打印的实际版本目录。默认校验只使用项目内置定义，并逐帧解码视频、核对时间戳、状态动作维度、四元数和可选的触觉图片。只有显式传入 `--reference` 才会读取另一个数据集的 `meta/info.json`，用于额外比较字段名、类型和尺寸。纯 RGB 录制也可以与带触觉的参考集比较共有字段。

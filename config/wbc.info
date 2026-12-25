@@ -1,0 +1,259 @@
+; Model 4 creates the planar base in the OCS2 model itself.
+; The physical joint block contains one lift and two seven-axis arms.
+model_information
+{
+  manipulatorModelType 4
+  removeJoints {}
+  baseFrame "base_link"
+  eeFrame "left_tcp"
+  eeFrame1 "right_tcp"
+  bodyFrame "franka_spine_mounting_point"
+}
+initialModeSchedule
+{
+  eventTimes {}
+  modeSequence
+  {
+    [0]
+    {
+      bodyMode "HM_DUAL_BODY_FREE"
+      headMode "HEAD_DISABLE"
+    }
+  }
+}
+
+model_settings
+{
+  usePreComputation true
+  recompileLibraries false
+}
+
+ddp
+{
+  algorithm SLQ
+  nThreads 2
+  threadPriority 0
+  maxNumIterations 1
+  minRelCost 1e-3
+  constraintTolerance 1e-3
+  displayInfo false
+  displayShortSummary false
+  checkNumericalStability false
+  debugPrintRollout false
+  debugCaching false
+  AbsTolODE 1e-5
+  RelTolODE 1e-3
+  maxNumStepsPerSecond 100000
+  timeStep 1e-3
+  backwardPassIntegratorType ODE45
+  constraintPenaltyInitialValue 20.0
+  constraintPenaltyIncreaseRate 2.0
+  preComputeRiccatiTerms true
+  useFeedbackPolicy false
+  strategy LINE_SEARCH
+  lineSearch
+  {
+    minStepLength 1e-2
+    maxStepLength 1.0
+    hessianCorrectionStrategy DIAGONAL_SHIFT
+    hessianCorrectionMultiple 1e-3
+  }
+}
+
+rollout
+{
+  AbsTolODE 1e-5
+  RelTolODE 1e-3
+  timeStep 1e-2
+  integratorType ODE45
+  maxNumStepsPerSecond 100000
+  checkNumericalStability false
+}
+
+mpc
+{
+  timeHorizon 0.8
+  solutionTimeWindow 0.25
+  coldStart false
+  debugPrint false
+  mpcDesiredFrequency 100
+  mrtDesiredFrequency 100
+}
+
+; Pinocchio order: x [m], y [m], yaw [rad], lift [m], left 1..7, right 1..7 [rad].
+initialState
+{
+  base
+  {
+    omniWheelBasedMobileManipulator
+    {
+      (0,0) 0
+      (1,0) 0
+      (2,0) 0
+    }
+  }
+  arm
+  {
+    (0,0) 0.2
+    (1,0) 0
+    (2,0) -0.78
+    (3,0) 0
+    (4,0) -2.35
+    (5,0) 0
+    (6,0) 1.57
+    (7,0) 0.78
+    (8,0) 0
+    (9,0) -0.78
+    (10,0) 0
+    (11,0) -2.35
+    (12,0) 0
+    (13,0) 1.57
+    (14,0) 0.78
+  }
+}
+inputCost
+{
+  R
+  {
+    base
+    {
+      omniWheelBasedMobileManipulator
+      {
+        scaling 1e-2
+        (0,0) 12
+        (1,1) 12
+        (2,2) 8
+      }
+    }
+    arm
+    {
+      scaling 1e-2
+      (0,0) 10
+      (1,1) 1.5
+      (2,2) 1.5
+      (3,3) 1.5
+      (4,4) 1.5
+      (5,5) 1.5
+      (6,6) 1.5
+      (7,7) 1.5
+      (8,8) 1.5
+      (9,9) 1.5
+      (10,10) 1.5
+      (11,11) 1.5
+      (12,12) 1.5
+      (13,13) 1.5
+      (14,14) 1.5
+    }
+  }
+}
+endEffector
+{
+  muPosition 20.0
+  muOrientation 8.0
+}
+finalEndEffector
+{
+  muPosition 25.0
+  muOrientation 10.0
+}
+bodyRelative
+{
+  activate false
+}
+bodyTrackingEE
+{
+  activate true
+  muPosition 14.0
+  muOrientation 3.0
+}
+waistLock
+{
+  activate true
+  numJoints 1
+}
+armLock
+{
+  activate true
+  leftNumJoints 7
+  rightNumJoints 7
+}
+bimanualCoupling
+{
+  activate false
+}
+selfCollision
+{
+  activate false
+}
+jointPositionLimits
+{
+  activate true
+  mu 1e-6
+  delta 1e-4
+}
+jointVelocityLimits
+{
+  activate true
+  mu 1e-4
+  delta 1e-3
+  lowerBound
+  {
+    base
+    {
+      omniWheelBasedMobileManipulator
+      {
+        (0,0) -0.2
+        (1,0) -0.2
+        (2,0) -0.4
+      }
+    }
+    arm
+    {
+      (0,0) -0.08
+      (1,0) -0.8
+      (2,0) -0.8
+      (3,0) -0.8
+      (4,0) -0.8
+      (5,0) -0.8
+      (6,0) -0.8
+      (7,0) -0.8
+      (8,0) -0.8
+      (9,0) -0.8
+      (10,0) -0.8
+      (11,0) -0.8
+      (12,0) -0.8
+      (13,0) -0.8
+      (14,0) -0.8
+    }
+  }
+  upperBound
+  {
+    base
+    {
+      omniWheelBasedMobileManipulator
+      {
+        (0,0) 0.2
+        (1,0) 0.2
+        (2,0) 0.4
+      }
+    }
+    arm
+    {
+      (0,0) 0.08
+      (1,0) 0.8
+      (2,0) 0.8
+      (3,0) 0.8
+      (4,0) 0.8
+      (5,0) 0.8
+      (6,0) 0.8
+      (7,0) 0.8
+      (8,0) 0.8
+      (9,0) 0.8
+      (10,0) 0.8
+      (11,0) 0.8
+      (12,0) 0.8
+      (13,0) 0.8
+      (14,0) 0.8
+    }
+  }
+}

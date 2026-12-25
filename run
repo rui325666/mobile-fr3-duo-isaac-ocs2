@@ -1,0 +1,42 @@
+#!/bin/bash
+set -eo pipefail
+cd -- "$(dirname -- "$0")"
+mkdir -p .run/log
+export ROS_DOMAIN_ID="${FR3_DOMAIN:-86}" ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ROS_LOG_DIR="$PWD/.run/log"
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp ROS_DISTRO=jazzy PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+unset ROS_STATIC_PEERS ROS_LOCALHOST_ONLY CYCLONEDDS_URI FASTRTPS_DEFAULT_PROFILES_FILE ROS_DISCOVERY_SERVER
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+mode="${1:-help}"
+shift || true
+case "$mode" in
+    doctor) exec ./scripts/doctor.sh "$@" ;;
+    help|-h|--help) echo "Usage: ./run {doctor|start|sim|control|target|record|audit|verify|ros2} [args]"; exit 0 ;;
+esac
+if [[ $mode == start ]]; then exec /usr/bin/python3 -u start.py "$@"; fi
+if [[ $mode == verify ]]; then exec /usr/bin/python3 -u verify.py "$@"; fi
+if [[ $mode == sim ]]; then
+    sim=${FR3_ISAAC:-$HOME/isaac-sim-standalone-5.1.0}
+    bridge="$sim/exts/isaacsim.ros2.bridge/jazzy"
+    unset AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH CONDA_PREFIX PYTHONEXE ISAACSIM_PATH
+    export PYTHONPATH="$bridge/rclpy" LD_LIBRARY_PATH="$bridge/lib"
+    exec "$sim/python.sh" "$PWD/sim.py" "$@"
+fi
+export PATH=/usr/bin:/bin:/usr/local/bin
+unset PYTHONHOME PYTHONPATH AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH LD_LIBRARY_PATH CONDA_PREFIX
+source /opt/ros/jazzy/setup.bash
+export HF_HOME="$PWD/.run/hf" HF_DATASETS_CACHE="$PWD/.run/hf_datasets"
+if [[ $mode == audit ]]; then exec "${FR3_LEROBOT:-$PWD/.deps/lerobot}/bin/python" -u audit.py "$@"; fi
+if [[ $mode == record ]]; then
+    exec "${FR3_LEROBOT:-$PWD/.deps/lerobot}/bin/python" -u record.py "$@"
+fi
+source "${FR3_ROS_WS:-$PWD/.deps/ros2_ws}/install/local_setup.bash"
+if [[ -r .run/install/local_setup.bash ]]; then
+    source .run/install/local_setup.bash
+fi
+export AMENT_PREFIX_PATH="$PWD/.run:$AMENT_PREFIX_PATH"
+case "$mode" in
+    control) exec /usr/bin/python3 -u control.py "$@" ;;
+    target) exec /usr/bin/python3 -u target.py "$@" ;;
+    ros2) exec ros2 "$@" ;;
+    *) echo "Unknown command: $mode. See ./run help" >&2; exit 2 ;;
+esac

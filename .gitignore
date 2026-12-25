@@ -1,0 +1,10 @@
+.deps/
+assets/
+.env
+.env.*
+*.py[cod]
+model/*.urdf
+*.log
+.run/
+__pycache__/
+dataset/

@@ -1,0 +1,227 @@
+; All 18 coordinates are explicit in the planning URDF. Model 0 gives q_dot = u.
+; The first three coordinates describe the omnidirectional base in fr3_world.
+model_information
+{
+  manipulatorModelType 0
+  removeJoints {}
+  baseFrame "fr3_world"
+  eeFrame   "left_tcp"
+  eeFrame1  "right_tcp"
+}
+
+model_settings
+{
+  usePreComputation true
+  recompileLibraries false
+}
+
+ddp
+{
+  algorithm SLQ
+  nThreads 2
+  threadPriority 0
+  maxNumIterations 1
+  minRelCost 1e-3
+  constraintTolerance 1e-3
+  displayInfo false
+  displayShortSummary false
+  checkNumericalStability false
+  debugPrintRollout false
+  debugCaching false
+  AbsTolODE 1e-5
+  RelTolODE 1e-3
+  maxNumStepsPerSecond 100000
+  timeStep 1e-3
+  backwardPassIntegratorType ODE45
+  constraintPenaltyInitialValue 20.0
+  constraintPenaltyIncreaseRate 2.0
+  preComputeRiccatiTerms true
+  useFeedbackPolicy false
+  strategy LINE_SEARCH
+  lineSearch
+  {
+    minStepLength 1e-2
+    maxStepLength 1.0
+    hessianCorrectionStrategy DIAGONAL_SHIFT
+    hessianCorrectionMultiple 1e-3
+  }
+}
+
+rollout
+{
+  AbsTolODE 1e-5
+  RelTolODE 1e-3
+  timeStep 1e-2
+  integratorType ODE45
+  maxNumStepsPerSecond 100000
+  checkNumericalStability false
+}
+
+mpc
+{
+  timeHorizon 0.8
+  solutionTimeWindow 0.25
+  coldStart false
+  debugPrint false
+  mpcDesiredFrequency 100
+  mrtDesiredFrequency 100
+}
+
+; Pinocchio order: x [m], y [m], yaw [rad], lift [m], left 1..7, right 1..7 [rad].
+initialState
+{
+  arm
+  {
+    (0,0)   0.0
+    (1,0)   0.0
+    (2,0)   0.0
+    (3,0)   0.2
+    (4,0)   0.0
+    (5,0)  -0.78
+    (6,0)   0.0
+    (7,0)  -2.35
+    (8,0)   0.0
+    (9,0)   1.57
+    (10,0)  0.78
+    (11,0)  0.0
+    (12,0) -0.78
+    (13,0)  0.0
+    (14,0) -2.35
+    (15,0)  0.0
+    (16,0)  1.57
+    (17,0)  0.78
+  }
+}
+
+; Penalize translation and lift in m/s more strongly than arm motion in rad/s.
+inputCost
+{
+  R
+  {
+    arm
+    {
+      scaling 1e-2
+      (0,0)   10.0
+      (1,1)   10.0
+      (2,2)    5.0
+      (3,3)    8.0
+      (4,4)    1.5
+      (5,5)    1.5
+      (6,6)    1.5
+      (7,7)    1.5
+      (8,8)    1.5
+      (9,9)    1.5
+      (10,10)  1.5
+      (11,11)  1.5
+      (12,12)  1.5
+      (13,13)  1.5
+      (14,14)  1.5
+      (15,15)  1.5
+      (16,16)  1.5
+      (17,17)  1.5
+    }
+  }
+}
+
+endEffector
+{
+  dualArmMode true
+  leftArm
+  {
+    muPosition 15.0
+    muOrientation 6.0
+  }
+  rightArm
+  {
+    muPosition 15.0
+    muOrientation 6.0
+  }
+}
+
+finalEndEffector
+{
+  dualArmMode true
+  leftArm
+  {
+    muPosition 20.0
+    muOrientation 8.0
+  }
+  rightArm
+  {
+    muPosition 20.0
+    muOrientation 8.0
+  }
+}
+
+bodyRelative
+{
+  activate false
+}
+
+; No collision geometry in the reduced planning model.
+selfCollision
+{
+  activate false
+}
+
+; Soft limits. Position bounds are taken from the URDF.
+jointPositionLimits
+{
+  activate true
+  mu 1e-6
+  delta 1e-4
+}
+
+jointVelocityLimits
+{
+  mu 1e-4
+  delta 1e-3
+  lowerBound
+  {
+    arm
+    {
+      (0,0)  -0.20
+      (1,0)  -0.20
+      (2,0)  -0.40
+      (3,0)  -0.08
+      (4,0)  -0.8
+      (5,0)  -0.8
+      (6,0)  -0.8
+      (7,0)  -0.8
+      (8,0)  -0.8
+      (9,0)  -0.8
+      (10,0) -0.8
+      (11,0) -0.8
+      (12,0) -0.8
+      (13,0) -0.8
+      (14,0) -0.8
+      (15,0) -0.8
+      (16,0) -0.8
+      (17,0) -0.8
+    }
+  }
+  upperBound
+  {
+    arm
+    {
+      (0,0)  0.20
+      (1,0)  0.20
+      (2,0)  0.40
+      (3,0)  0.08
+      (4,0)  0.8
+      (5,0)  0.8
+      (6,0)  0.8
+      (7,0)  0.8
+      (8,0)  0.8
+      (9,0)  0.8
+      (10,0) 0.8
+      (11,0) 0.8
+      (12,0) 0.8
+      (13,0) 0.8
+      (14,0) 0.8
+      (15,0) 0.8
+      (16,0) 0.8
+      (17,0) 0.8
+    }
+  }
+}

@@ -160,14 +160,14 @@ def main():
     rclpy.init(args=[])
     node = rclpy.create_node('fr3_isaac')
     pub = node.create_publisher
-    state_pub = pub(JointState, '/isaac/joint_states', 10)
+    state_pub = pub(JointState, '/isaac/joint_states', 64)
     joint_pub = pub(JointState, '/joint_states', 10)
-    applied_pub = pub(JointState, '/isaac/applied_command', 10)
-    force_pub = pub(JointState, '/isaac/forces', 10)
+    applied_pub = pub(JointState, '/isaac/applied_command', 64)
+    force_pub = pub(JointState, '/isaac/forces', 32)
     clock_pub = pub(Clock, '/clock', 5)
-    images = {k: pub(Image, '/rgb_' + k, 8) for k in cameras.paths} if cameras else {}
+    images = {k: pub(Image, '/rgb_' + k, 32) for k in cameras.paths} if cameras else {}
     if gels:
-        images.update({k:pub(Image, '/' + k, 8) for k in KEYS})
+        images.update({k:pub(Image, '/' + k, 32) for k in KEYS})
     primary = np.r_[limb, hands[[0, 6]]]
     current_goal = np.array(HOME, dtype=float)
     tick, last = 0, -100

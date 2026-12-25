@@ -103,6 +103,15 @@ class RecordTest(unittest.TestCase):
         self.assertAlmostEqual(frame["observation.tactile_sim_time_s"][0], 1 + 1 / 30, places=6)
         self.assertEqual(frame[rec.GELS["/gelsight_left_left"]].shape, (120, 160, 3))
 
+    def test_incomplete_frame_names_missing_channel(self):
+        ep = rec.Episode(30, True, "test")
+        feed(ep, messages(0, True))
+        partial = messages(33_333_333, True)
+        partial.pop("/gelsight_right_left")
+        self.assertIsNone(feed(ep, partial))
+        with self.assertRaisesRegex(ValueError, "Missing topics: /gelsight_right_left$"):
+            feed(ep, messages(66_666_667, True))
+
     def test_bad_measurements_and_clock(self):
         ep = rec.Episode(30, False, "test")
         row = messages(0)
@@ -134,6 +143,7 @@ class RecordTest(unittest.TestCase):
                     callbacks = {}
 
                     def register(_, topic, callback, qos):
+                        self.assertEqual(qos.reliability, rec.ReliabilityPolicy.RELIABLE)
                         callbacks[topic] = callback
                         return topic
 

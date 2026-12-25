@@ -176,7 +176,11 @@ class Episode:
         if len(row) != len(self.topics):
             return
         if offset > NS // 2:
-            raise ValueError(f"Missing synchronized frame {len(self.stamps)} at {self.fps} Hz")
+            expected = self.stamps[0] + round(len(self.stamps) * NS / self.fps)
+            previous = next((r for t, r in self.pending.items() if abs(t - expected) <= 1), {})
+            missing = ", ".join(topic for topic in self.topics if topic not in previous)
+            raise ValueError(f"Missing synchronized frame {len(self.stamps)} at {self.fps} Hz "
+                             f"near {expected} ns. Missing topics: {missing}")
         self.pending = {t: sample for t, sample in self.pending.items() if t > ns}
         state, action = self.telemetry.pack(row)
         frame = {"observation.state": state, "action": action, "task": self.task}
@@ -247,7 +251,9 @@ def capture(node, args, dataset):
     try:
         for topic in episode.topics:
             image = topic in episode.images
-            qos = QoSProfile(depth=16 if image else 64, reliability=ReliabilityPolicy.BEST_EFFORT)
+            # Match the bridge's reliable writers. Dropping one fragment of a
+            # camera frame would otherwise invalidate the whole episode.
+            qos = QoSProfile(depth=32 if image else 64, reliability=ReliabilityPolicy.RELIABLE)
             subscriptions.append(node.create_subscription(
                 Image if image else JointState, topic, lambda msg, t=topic: process(t, msg), qos))
         print("Waiting for matching simulation timestamps…", flush=True)

@@ -59,6 +59,8 @@ HF_DATASETS_CACHE="$PWD/.run/hf_datasets" "${FR3_LEROBOT:-$PWD/.deps/lerobot}/bi
 | action | 0–13 | 从驱动参考关节位置正向计算的左右 TCP 目标 |
 | action | 14–19 | 两个夹爪目标角，车体速度 vx、vy、ω，升降柱目标位置 |
 
+录制器对状态、动作、力和图像请求 ROS 2 的 `RELIABLE` 传输。使用外部发布器时，也要为这些话题提供可靠传输。日志中出现 `Missing topics` 时，可用 `./run ros2 topic info -v /rgb_head` 检查对应话题的发布器和 QoS 设置。只有时间戳匹配的实际帧才会保存。
+
 每段的 `meta/capture_XXXXXX.json` 保存原始时间戳、坐标系、数据来源和各维单位。三路 256 × 256 RGB 视频来自头部和双腕。可选的四路 160 × 120 触觉图像以 PNG 存入 Parquet，另含仿真时间。触觉图像来自未标定的光学仿真，不能作为实物接触力标定依据。
 
 ## 校验

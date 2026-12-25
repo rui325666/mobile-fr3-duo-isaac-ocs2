@@ -2,7 +2,7 @@
 
 在 Isaac Sim 中用 OCS2 同时控制移动底盘、升降柱和双臂，录制带三路 RGB、双腕六维力与四路可选触觉图的 LeRobot v3.0 数据。项目采用 Franka 官方 **Mobile FR3 Duo with Vision and Manipulation Kit**，提供自动运动和接触测试，首次运行可以直接生成可回读的数据集。
 
-**[English quickstart](docs/quickstart.en.md) · [安装](#安装) · [自动验收](#自动验收) · [手动控制与录制](#手动控制与录制) · [ROS 依赖](docs/ros.md) · [数据字段](docs/recording.md) · [触觉原理](docs/tactile.md)**
+**[English quickstart](docs/quickstart.en.md) · [厨房取盘](experiments/kitchen/) · [安装](#安装) · [自动验收](#自动验收) · [手动控制与录制](#手动控制与录制) · [ROS 依赖](docs/ros.md) · [数据字段](docs/recording.md) · [触觉原理](docs/tactile.md)**
 
 ```mermaid
 flowchart LR
@@ -36,6 +36,14 @@ flowchart LR
 ```
 
 以上命令逐个运行。手动操作时给 `start` 和 `target` 都加 `--wbc`，`record` 的命令保持不变。WBC 来自上游公开发布的标准二进制包，安装脚本会校验 SHA-256 并解压到 `.deps/wbc`。两个私有源码子模块不随仓库发布。
+
+## 厨房取盘实验
+
+[![Mobile FR3 Duo 从洗碗机上篮取盘，点击查看四倍速预览](experiments/kitchen/videos/preview.jpg)](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen-4x.mp4)
+
+[41 秒预览](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen-4x.mp4) · [原速录像与实测数据面板](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen.mp4) · [下载安装、运行命令与两轮验收结果](experiments/kitchen/)
+
+机器人从关门状态开始，开门拉篮、右手取盘、左手托门归篮，再转向灶台，待盘子接触台面后松爪。启用 WBC 并按上方实验说明准备厨房资产后，执行 `./run kitchen`。仅用于仿真，控制器使用物体位姿和接触反馈。
 
 ## 安装
 

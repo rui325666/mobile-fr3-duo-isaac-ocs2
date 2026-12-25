@@ -1,0 +1,48 @@
+{
+  "controller": "HM_DUAL_BODY_TRACKING",
+  "active": true,
+  "mpc_observations": 6510,
+  "control_seconds": 162.75,
+  "max_cmd_gap_ms": 16.667,
+  "sim_duration_s": 166.317,
+  "video_origin_s": 2.5,
+  "video_time_s": {
+    "open": 42.033,
+    "rack_out": 69.433,
+    "right_contact": 87.4,
+    "plate_both": 87.433,
+    "raised": 90.283,
+    "lift_clear": 98.45,
+    "closing": 111.667,
+    "rack_returned": 121.067,
+    "door_closed": 120.733,
+    "closed_after_pickup": 121.067,
+    "counter_contact": 157.9,
+    "counter_with_touch": 157.9,
+    "support": 157.9,
+    "release": 159.05,
+    "place": 159.083,
+    "full": 159.083,
+    "place_lost": null,
+    "review_closed": 119.283,
+    "review_released": 159.05
+  },
+  "first_reference_s": 0.0,
+  "last_reference_s": 107.583,
+  "base_start_xyyaw_m_rad": [
+    0.5762312412261963,
+    0.5759370923042297,
+    0.0010422513587400317
+  ],
+  "base_end_xyyaw_m_rad": [
+    1.118791937828064,
+    0.9911893010139465,
+    1.5745162963867188
+  ],
+  "yaw_change_deg": 90.153,
+  "peak_lift_column_mm": 405.646,
+  "end_lift_column_mm": 397.078,
+  "full_physics_check": true,
+  "has_whole_reference": true,
+  "verified": true
+}

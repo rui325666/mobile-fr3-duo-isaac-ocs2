@@ -4,6 +4,10 @@
 
 Run the mobile base, lift and both arms with an 18-coordinate OCS2 kinematic MPC. The two Robotiq grippers take independent position commands. Record local LeRobot v3 episodes with 53 state and 20 action values, three RGB cameras, two wrist wrenches, four fingertip contact forces and optional simulated tactile images.
 
+[Kitchen task and results](../experiments/kitchen/) · [41-second video](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen-4x.mp4) · [Full video with contact measurements](https://raw.githubusercontent.com/rui325666/mobile-fr3-duo-isaac-ocs2/main/experiments/kitchen/videos/kitchen.mp4)
+
+With WBC installed, add `python3-scipy`, `ffmpeg` and `fonts-noto-cjk-extra`. From the repository root run `python3 experiments/kitchen/fetch_scene.py` and then `./run kitchen`. Use `./run kitchen --no-video` for physics and verification only. The scene download is about 842 MiB. This simulation uses ground-truth poses and contacts.
+
 ## Prerequisites
 
 Use **Ubuntu 24.04 x86_64** and an NVIDIA RTX GPU with a [compatible driver](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html). Install Git, curl and unzip. Download the [Isaac Sim 5.1.0 Linux x86_64 standalone build](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/download.html) and follow [NVIDIA's workstation setup](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_workstation.html). Complete the first launch, then quit Isaac Sim. This integration targets the legacy 5.1 runtime even though the Franka package is labelled Isaac Sim 6. Other runtimes are untested.

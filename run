@@ -9,18 +9,21 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 mode="${1:-help}"
 shift || true
 case "$mode" in
+    kitchen) exec /usr/bin/python3 -u experiments/kitchen/launch.py "$@" ;;
     doctor) exec ./scripts/doctor.sh "$@" ;;
-    help|-h|--help) echo "Usage: ./run {doctor|start|sim|control|target|record|audit|verify|sequence|wbc-demo|wbc-ros2|ros2} [args]"; exit 0 ;;
+    help|-h|--help) echo "Usage: ./run {doctor|start|sim|control|target|record|audit|verify|sequence|wbc-demo|kitchen|wbc-ros2|ros2} [args]"; exit 0 ;;
 esac
 if [[ $mode == wbc-demo ]]; then exec /usr/bin/python3 -u wbc_demo.py "$@"; fi
 if [[ $mode == start ]]; then exec /usr/bin/python3 -u start.py "$@"; fi
 if [[ $mode == verify ]]; then exec /usr/bin/python3 -u verify.py "$@"; fi
-if [[ $mode == sim ]]; then
+if [[ $mode == sim || $mode == kitchen-sim ]]; then
+    script="$PWD/sim.py"
+    if [[ $mode == kitchen-sim ]]; then script="$PWD/experiments/kitchen/sim_trial.py"; fi
     sim=${FR3_ISAAC:-$HOME/isaac-sim-standalone-5.1.0}
     bridge="$sim/exts/isaacsim.ros2.bridge/jazzy"
     unset AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH CONDA_PREFIX PYTHONEXE ISAACSIM_PATH
     export PYTHONPATH="$bridge/rclpy" LD_LIBRARY_PATH="$bridge/lib"
-    exec "$sim/python.sh" "$PWD/sim.py" "$@"
+    exec "$sim/python.sh" "$script" "$@"
 fi
 export PATH=/usr/bin:/bin:/usr/local/bin
 unset PYTHONHOME PYTHONPATH AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH LD_LIBRARY_PATH CONDA_PREFIX
@@ -34,6 +37,11 @@ wbc=false
 for arg in "$@"; do
     if [[ "$arg" == --wbc ]]; then wbc=true; fi
 done
+if [[ $mode == kitchen-route ]]; then
+    source "$PWD/scripts/wbc_env.sh"
+    export PYTHONPATH="$PWD:$PYTHONPATH"
+    exec /usr/bin/python3 -u experiments/kitchen/route.py "$@"
+fi
 if [[ $mode == wbc-ros2 || $mode == sequence || ( ( $mode == control || $mode == target ) && $wbc == true ) ]]; then
     source "$PWD/scripts/wbc_env.sh"
     export AMENT_PREFIX_PATH="$PWD/.run:$AMENT_PREFIX_PATH"

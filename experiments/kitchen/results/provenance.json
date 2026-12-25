@@ -1,0 +1,27 @@
+{
+  "robot_revision": "9cad2e51e68dd45c8029aa93e8d519688d7bcca9",
+  "source_files": [
+    {
+      "name": "kitchen.usda",
+      "sha256": "fcf9a0a4ab0fc2f42653efd48d32ac73697852cf72524715894a5b2b9a76bc35"
+    },
+    {
+      "name": "sensor_test_world.usda",
+      "sha256": "059aa5e31f7b8d4cac6396b5459e541b3e210203adc045839698a39f2f42b0a2"
+    },
+    {
+      "name": "reference.npz",
+      "sha256": "43c4bfc93d84b6df987eb78d20dbe8fb05ed076d24c28f101b9f19a13ef98918"
+    }
+  ],
+  "tuning": {
+    "physics_hz": 240,
+    "target_hz": 60,
+    "video_hz": 30,
+    "SUB": 4,
+    "MU": 1.5,
+    "KP": 4,
+    "KD": 0.06
+  },
+  "renderer": "Isaac Sim 5.1, measured rigid-body transforms at even 60 Hz ticks"
+}
